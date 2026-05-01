@@ -1,0 +1,119 @@
+-- [[ MM2/FPS ULTIMATE STABLE VISUALS & AIM ]] --
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local lp = Players.LocalPlayer
+
+-- Настройки
+_G.ESP_Enabled = true
+_G.Aim_Enabled = true
+_G.Visible_Check = true
+_G.Smoothness = 0.5
+
+-- Создание меню
+local sg = Instance.new("ScreenGui", gethui and gethui() or game:GetService("CoreGui"))
+sg.Name = "Stable_Hub"
+
+local frame = Instance.new("Frame", sg)
+frame.Size = UDim2.new(0, 200, 0, 150)
+frame.Position = UDim2.new(0.1, 0, 0.1, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Text = "STABLE HUB"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+
+-- Кнопка ВХ
+local espBtn = Instance.new("TextButton", frame)
+espBtn.Size = UDim2.new(0.9, 0, 0, 40)
+espBtn.Position = UDim2.new(0.05, 0, 0.25, 0)
+espBtn.Text = "ESP: ON"
+espBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+
+espBtn.MouseButton1Click:Connect(function()
+    _G.ESP_Enabled = not _G.ESP_Enabled
+    espBtn.Text = _G.ESP_Enabled and "ESP: ON" or "ESP: OFF"
+    espBtn.BackgroundColor3 = _G.ESP_Enabled and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+end)
+
+-- Кнопка Аима
+local aimBtn = Instance.new("TextButton", frame)
+aimBtn.Size = UDim2.new(0.9, 0, 0, 40)
+aimBtn.Position = UDim2.new(0.05, 0, 0.6, 0)
+aimBtn.Text = "AIM: ON"
+aimBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+
+aimBtn.MouseButton1Click:Connect(function()
+    _G.Aim_Enabled = not _G.Aim_Enabled
+    aimBtn.Text = _G.Aim_Enabled and "AIM: ON" or "AIM: OFF"
+    aimBtn.BackgroundColor3 = _G.Aim_Enabled and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+end)
+
+-- СТАБИЛЬНОЕ ВХ (HIGHLIGHT FORCE)
+RunService.RenderStepped:Connect(function()
+    if _G.ESP_Enabled then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= lp and p.Character then
+                local highlight = p.Character:FindFirstChild("STABLE_ESP")
+                if not highlight then
+                    highlight = Instance.new("Highlight")
+                    highlight.Name = "STABLE_ESP"
+                    highlight.Parent = p.Character
+                end
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.new(1,1,1)
+                highlight.FillTransparency = 0.5
+                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            end
+        end
+    else
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character and p.Character:FindFirstChild("STABLE_ESP") then
+                p.Character.STABLE_ESP:Destroy()
+            end
+        end
+    end
+end)
+
+-- СТАБИЛЬНЫЙ АИМ С ПРОВЕРКОЙ
+local function isVisible(part)
+    local char = lp.Character
+    if not char then return false end
+    local params = RaycastParams.new()
+    params.FilterDescendantsInstances = {char, Camera}
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    local res = workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, params)
+    return not res or res.Instance:IsDescendantOf(part.Parent)
+end
+
+RunService.RenderStepped:Connect(function()
+    if _G.Aim_Enabled then
+        local target = nil
+        local dist = math.huge
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= lp and p.Character and p.Character:FindFirstChild("Head") then
+                local head = p.Character.Head
+                local _, onScreen = Camera:WorldToViewportPoint(head.Position)
+                if onScreen and isVisible(head) then
+                    local mPos = UserInputService:GetMouseLocation()
+                    local sPos, _ = Camera:WorldToViewportPoint(head.Position)
+                    local mag = (Vector2.new(sPos.X, sPos.Y) - mPos).Magnitude
+                    if mag < dist then
+                        dist = mag
+                        target = head
+                    end
+                end
+            end
+        end
+        if target then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, target.Position), 1 - _G.Smoothness)
+        end
+    end
+end)
